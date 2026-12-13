@@ -1,9 +1,10 @@
-# Does IRIS Vector Search Have the Embedding-Dimension Problem? I Measured It
+# Implementing the Embedding-Retrieval Limits Paper on InterSystems IRIS
 
 An ICLR 2026 paper proves there are retrieval tasks no single-vector embedding model can
-solve, at any dimension you can afford. I rebuilt its experiment against IRIS vector search
-to find out whether the database is the weak link — and to measure the one case the paper
-explicitly leaves open. The answer surprised me twice.
+solve, at any dimension you can afford. I implemented its experiment on IRIS vector search —
+reproducing the authors' own results first, then measuring where IRIS sits against them, then
+extending the work into the one case the paper explicitly leaves open. The results surprised
+me twice.
 
 <!--break-->
 
@@ -89,7 +90,7 @@ initialisation meets that particular qrel geometry, so adding a document can mak
 
 ---
 
-## 3. A detour that saves effort: 768 dimensions is not the problem
+## 3. A detour that saves effort: 768 dimensions is not the binding constraint
 
 The obvious first question is whether IRIS's typical 768-dimensional vectors are "enough". The
 free-embedding threshold extrapolates to roughly **1.7 million documents** at d=768. Testing

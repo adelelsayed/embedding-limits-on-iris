@@ -1,11 +1,12 @@
-# Does IRIS vector search have the embedding-dimension problem?
+# Implementing the Embedding-Retrieval Limits Paper on InterSystems IRIS
 
-A measurement, not an opinion. This reproduces *On the Theoretical Limitations of
-Embedding-Based Retrieval* (Weller, Boratko, Naim & Lee, ICLR 2026 —
+An implementation of *On the Theoretical Limitations of Embedding-Based Retrieval*
+(Weller, Boratko, Naim & Lee, ICLR 2026 —
 [arXiv 2508.21038](https://arxiv.org/abs/2508.21038) ·
-[code](https://github.com/google-deepmind/limit)) against InterSystems IRIS vector
-search, and fills in the one case the paper explicitly leaves open: **approximate
-(HNSW) search**, for which it provides no bound.
+[code](https://github.com/google-deepmind/limit)) on InterSystems IRIS vector
+search: reproducing the paper's own results, measuring where IRIS sits against
+them, and extending the work into the one case the paper explicitly leaves open —
+**approximate (HNSW) search**, for which it provides no bound.
 
 Everything runs in a dedicated IRIS 2026.1 container on non-default ports. Full
 write-up in **[RESULTS.md](RESULTS.md)**; the Developer Community article is
@@ -32,8 +33,8 @@ attributable to the encoder or the index, not to the database's arithmetic.
 
 ## Why the experiment is built this way
 
-"Does IRIS have the problem?" is two questions wearing one coat, and conflating
-them produces a meaningless answer:
+"How does IRIS behave under the paper's construction?" is two questions wearing
+one coat, and conflating them produces a meaningless answer:
 
 1. **Can a `d`-dimensional vector encode the answer at all?** Pure geometry. The
    paper proves it cannot, past a point that depends on the *relevance pattern*.
