@@ -1,0 +1,12 @@
+Checking our optimiser against Weller et al. Table 6 (k=2).
+Their n is an EMPIRICAL optimiser result, not a bound, so the test is
+one-sided: ours >= theirs validates the method; ours < theirs breaks it.
+
+   d   paper n     ours  verdict
+   4        10       10  OK (paper n solved; max 10)
+   6        19       19  OK (paper n solved; max 19)
+   8        28       36  OK (paper n solved; max 36)
+  10        36       46  OK (paper n solved; max 46)
+  12        47     >=59  OK (paper n solved; max >=59)
+
+wrote C:\dev\iris-vector-limit\data\vectors\critical_n_replication.json

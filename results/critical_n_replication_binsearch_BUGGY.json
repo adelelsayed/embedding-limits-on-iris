@@ -1,0 +1,32 @@
+[
+  {
+    "dims": 4,
+    "paper_n": 10,
+    "our_n": 7,
+    "capped": false
+  },
+  {
+    "dims": 6,
+    "paper_n": 19,
+    "our_n": 19,
+    "capped": false
+  },
+  {
+    "dims": 8,
+    "paper_n": 28,
+    "our_n": 36,
+    "capped": false
+  },
+  {
+    "dims": 10,
+    "paper_n": 36,
+    "our_n": 45,
+    "capped": true
+  },
+  {
+    "dims": 12,
+    "paper_n": 47,
+    "our_n": 56,
+    "capped": true
+  }
+]

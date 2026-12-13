@@ -1,0 +1,28 @@
+IRIS: IRIS for UNIX (Ubuntu Server LTS for x86-64 Containers) 2026.1 (Build 234U) Fri Mar 27 2026 14:07:14 EDT
+artifact n50046_k2_d768: 50046 docs x 768 dims, 1035 queries, numpy recall 1.000000
+
+[exact]
+   dropped existing LIMITX.Doc_exact_768
+   created LIMITX.Doc_exact_768
+   inserted 50046 rows in 35.7s
+   no index: IRIS must brute-force this arm
+   round-trip self-cosine over 50046 docs: worst |1-cos| = 0.000e+00 (DocId 0)  (exact)
+
+[ann]
+   dropped existing LIMITX.Doc_ann_768
+   created LIMITX.Doc_ann_768
+   inserted 50046 rows in 34.6s
+   creating HNSW index ... built in 51.6s
+   round-trip self-cosine over 50046 docs: worst |1-cos| = 0.000e+00 (DocId 0)  (exact)
+
+   k  ground truth   IRIS exact    IRIS HNSW  ANN penalty  ms/query
+   2        1.0000       1.0000       0.8894      -0.1106     33.36
+  10        1.0000       1.0000       0.8894      -0.1106     33.88
+  20        1.0000       1.0000       0.8894      -0.1106     34.42
+
+How to read this:
+  IRIS exact == ground truth -> IRIS is faithful; the limitation is
+     the embedding's, not the database's.
+  IRIS exact <  ground truth -> IRIS loses representable information.
+  IRIS HNSW  <  IRIS exact   -> approximation penalty. The paper has
+     no bound for this case, so this is the novel measurement.

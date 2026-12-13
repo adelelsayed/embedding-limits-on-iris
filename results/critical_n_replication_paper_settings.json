@@ -1,0 +1,118 @@
+[
+  {
+    "dims": 4,
+    "paper_n": 10,
+    "our_n": 10,
+    "capped": false,
+    "paper_n_solved": true,
+    "solvable": [
+      4,
+      5,
+      6,
+      7,
+      9,
+      10
+    ],
+    "nonmonotone_gaps": [
+      8
+    ]
+  },
+  {
+    "dims": 6,
+    "paper_n": 19,
+    "our_n": 19,
+    "capped": false,
+    "paper_n_solved": true,
+    "solvable": [
+      13,
+      14,
+      15,
+      16,
+      17,
+      18,
+      19
+    ],
+    "nonmonotone_gaps": []
+  },
+  {
+    "dims": 8,
+    "paper_n": 28,
+    "our_n": 36,
+    "capped": false,
+    "paper_n_solved": true,
+    "solvable": [
+      22,
+      23,
+      24,
+      25,
+      26,
+      27,
+      28,
+      29,
+      30,
+      31,
+      32,
+      33,
+      34,
+      35,
+      36
+    ],
+    "nonmonotone_gaps": []
+  },
+  {
+    "dims": 10,
+    "paper_n": 36,
+    "our_n": 46,
+    "capped": false,
+    "paper_n_solved": true,
+    "solvable": [
+      30,
+      31,
+      32,
+      33,
+      34,
+      35,
+      36,
+      37,
+      38,
+      39,
+      40,
+      41,
+      42,
+      43,
+      44,
+      45,
+      46
+    ],
+    "nonmonotone_gaps": []
+  },
+  {
+    "dims": 12,
+    "paper_n": 47,
+    "our_n": 59,
+    "capped": true,
+    "paper_n_solved": true,
+    "solvable": [
+      41,
+      42,
+      43,
+      44,
+      45,
+      46,
+      47,
+      48,
+      49,
+      50,
+      51,
+      52,
+      53,
+      54,
+      55,
+      56,
+      57,
+      58,
+      59
+    ],
+    "nonmonotone_gaps": []
+  }
+]

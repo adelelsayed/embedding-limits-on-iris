@@ -1,0 +1,43 @@
+// Image-build setup for the LIMIT vector experiment instance.
+//
+// Deliberately minimal. Everything schema-shaped is created by the Python
+// harness at run time, because the vector column's dimension is a parameter of
+// the experiment and a baked table would fix it.
+//
+// Run as %SYS by the Dockerfile.
+
+// 1. Stop IRIS demanding a password change on first login, so the harness can
+//    connect over the SuperServer with the documented community credentials.
+do ##class(Security.Users).UnExpireUserPasswords("*")
+
+// 2. Set a known password for the experiment account.
+set sc = ##class(Security.Users).Modify("_SYSTEM", .props)
+set props("Password") = "limitvec"
+set sc = ##class(Security.Users).Modify("_SYSTEM", .props)
+if 'sc { write "WARN: could not set _SYSTEM password: ", $system.Status.GetErrorText(sc), ! }
+
+// 3. Make sure the SQL SuperServer service is on and allows the harness in.
+set sc = ##class(Security.Services).Get("%Service_SQL", .svc)
+set svc("Enabled") = 1
+set sc = ##class(Security.Services).Modify("%Service_SQL", .svc)
+
+// 4. Confirm the target namespace exists and holds a results table.
+//    USER ships with every image, so no namespace is created here.
+zn "USER"
+
+set st = $SYSTEM.SQL.Execute(
+  "CREATE TABLE IF NOT EXISTS LIMITX.Result ("
+  _"  RunId        VARCHAR(64),"
+  _"  Arm          VARCHAR(32),"
+  _"  ModelName    VARCHAR(128),"
+  _"  Dims         INTEGER,"
+  _"  CorpusSize   INTEGER,"
+  _"  K            INTEGER,"
+  _"  RecallAtK    DOUBLE,"
+  _"  QueryCount   INTEGER,"
+  _"  ElapsedMs    DOUBLE,"
+  _"  Note         VARCHAR(512)"
+  _")")
+
+write !, "LIMIT experiment instance ready. Namespace USER, schema LIMITX.", !
+halt

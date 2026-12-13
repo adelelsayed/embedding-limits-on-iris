@@ -1,0 +1,24 @@
+# Core harness. The central test (02_free_embedding.py --backend numpy) needs
+# nothing but numpy -- the Adam optimiser is hand-written in freefit_numpy.py
+# precisely so the result does not depend on a deep-learning stack.
+numpy>=1.21
+
+# Optional: torch backend for 02_free_embedding.py (--backend torch).
+# Faster for large sweeps. Note that an Anaconda-MKL numpy plus a pip torch can
+# abort with a duplicate-OpenMP error on Windows; --backend numpy avoids it.
+# torch>=2.2
+
+# Optional: 10_local_embed.py, for a local HF encoder such as BGE.
+# transformers>=4.30
+# safetensors>=0.3
+
+# Optional: 01_fetch_limit.py, to pull LIMIT from the Hub rather than the
+# datasets-server REST API.
+# datasets>=2.18
+
+# Optional: 03_load_iris.py / 04_evaluate.py only (host-side DB-API path).
+# The in_container/ scripts use IRIS's embedded `iris` module and need none of
+# this. See README - the host-side path is untested here.
+# intersystems-irispython>=5.0.0
+
+# 09_openai_embed.py needs no package at all: it uses urllib and the REST API.

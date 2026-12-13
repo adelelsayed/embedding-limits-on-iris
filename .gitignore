@@ -1,0 +1,12 @@
+# Regenerable artifacts: fitted vectors, exported TSVs, encoder weights.
+# Every file under these paths is reproducible from harness/ - see README.
+data/
+models/
+
+__pycache__/
+*.pyc
+*.pyo
+
+# Never commit credentials
+.env
+*.key
