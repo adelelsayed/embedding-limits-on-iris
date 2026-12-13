@@ -250,13 +250,14 @@ would still score 0.1620. The failure is not reachable by improving the index.
 |---|---|---|
 | storage fidelity | worst \|1-cos\| = 0.000e+00 over 50,046 vectors | exact |
 | exact search | equals numpy in every run | faithful |
-| HNSW index | -0.1106 to -0.1493 recall@2 | real, IRIS-specific, tunable |
-| single-vector paradigm | 0.1620 vs 0.9915 | catastrophic, not IRIS's fault |
+| HNSW index | -0.1106 to -0.1493 recall@2 | the approximation trade-off, tunable via M / efConstruction |
+| single-vector dense retrieval | 0.1620 vs 0.9915 | structural ceiling, independent of the database |
 
-Conclusion: IRIS does not need a better vector index to fix LIMIT-style
-retrieval. It needs **hybrid** retrieval, and it already ships both halves
-(`VECTOR_COSINE` and iFind). What is missing is a fusion layer such as
-reciprocal rank fusion, and documentation pointing users at it.
+Conclusion: a better vector index would not change LIMIT-style retrieval,
+because exact search already returns everything the vectors encode. What this
+workload needs is a lexical arm, and IRIS ships one (`VECTOR_COSINE` alongside
+iFind). Fusion over the two is the remaining build step — see Run F for how the
+weights should be set.
 
 ## Run F — the hybrid ablation, all inside IRIS
 
@@ -299,7 +300,7 @@ Depth ablation makes the dilution starker still — shallow fusion is far worse:
 | 46 | 0.9865 |
 
 **Plain RRF treats both arms as equally credible.** When one arm sits at 0.16
-and the other at 0.99, the weak arm's top-ranked noise earns the same
+and the other at 0.99, the weaker arm's top-ranked candidate earns the same
 `1/(C+1)` as the strong arm's correct hit, so fusing drags the good arm down.
 Only at a 1:50 weighting does the hybrid stop losing — and the +0.0005 it then
 gains is literally **one query in a thousand**: iFind returned fewer than 2

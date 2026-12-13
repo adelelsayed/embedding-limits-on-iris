@@ -1,64 +1,73 @@
-# Implementing the Embedding-Retrieval Limits Paper on InterSystems IRIS
+# Reproducing the Embedding-Retrieval Limits Paper on InterSystems IRIS
 
 An implementation of *On the Theoretical Limitations of Embedding-Based Retrieval*
 (Weller, Boratko, Naim & Lee, ICLR 2026 —
 [arXiv 2508.21038](https://arxiv.org/abs/2508.21038) ·
-[code](https://github.com/google-deepmind/limit)) on InterSystems IRIS vector
-search: reproducing the paper's own results, measuring where IRIS sits against
-them, and extending the work into the one case the paper explicitly leaves open —
-**approximate (HNSW) search**, for which it provides no bound.
+[code](https://github.com/google-deepmind/limit)) on InterSystems IRIS vector search.
+
+The paper shows that some retrieval tasks are beyond *any* single-vector embedding
+model, at any dimension — a property of embeddings, not of any particular database.
+This repository reproduces that result, measures how IRIS behaves under the same
+construction, and extends the work into one case the authors explicitly leave for
+future work: **approximate (HNSW) search**, for which the paper gives no bound.
 
 Everything runs in a dedicated IRIS 2026.1 container on non-default ports. Full
-write-up in **[RESULTS.md](RESULTS.md)**; the Developer Community article is
+write-up in **[RESULTS.md](RESULTS.md)**; a Developer Community article is
 **[ARTICLE_DC.md](ARTICLE_DC.md)**.
 
 ---
 
-## Headline findings
+## What was measured
 
-| # | finding |
+| # | result |
 |---|---|
-| 1 | **IRIS exact vector search is bit-faithful.** It reproduced numpy to four decimals in every run, at 384, 768, 1536 dims and at 46 → 50,046 docs. Worst round-trip \|1 − cos\| = **0.000e+00** over 50,046 vectors. |
-| 2 | **The HNSW index costs 11–15% of recall@2** on a corpus where the answer is provably representable — the measurement the paper does not have. |
-| 3 | **That penalty *shrinks* with corpus size** (−0.1493 at 20k docs → −0.1106 at 50k), while the over-fetch needed to rescue stragglers *grows* (2.5% → 4.0% of corpus). |
-| 4 | **Encoder scale does not rescue this workload.** MiniLM-384d 16.2%, BGE-768d 17.2%, OpenAI text-embedding-3-small-1536d **25.1%** recall@2 on 46 documents. |
-| 5 | **IRIS's own iFind scores 98.95%** on the same data at 80× lower latency — matching BM25 (99.15% reproduced, 97.8% published). |
-| 6 | **Equal-weight RRF hybrid is *worse* than iFind alone** on all three encoders. Tripling the dense arm's recall moved the hybrid ceiling not at all. |
+| 1 | **IRIS exact vector search reproduces brute-force numpy to four decimals** — at 384, 768 and 1536 dimensions, and from 46 to 50,046 documents. Worst vector round-trip \|1 − cos\| = **0.000e+00**. |
+| 2 | **The HNSW recall/speed trade-off, quantified:** −0.1106 to −0.1493 recall@2 on a corpus built so the answer is provably representable. This is the case the paper leaves open, so these are new numbers rather than a replication. |
+| 3 | **The trade-off improves with corpus size** — −0.1493 at 20k documents, −0.1106 at 50k — while the over-fetch needed to recover the remaining misses grows from ~2.5% to ~4.0% of the corpus. |
+| 4 | **Encoder scale does not change the outcome on this dataset:** MiniLM-384d 16.2%, BGE-768d 17.2%, OpenAI `text-embedding-3-small`-1536d 25.1% recall@2 on 46 documents — consistent with the 19–54% the paper reports for 1024–4096d models. |
+| 5 | **IRIS's iFind full-text index scores 98.95%** on the same data at ~0.4 ms/query, matching BM25 (99.15% reproduced here; 97.8% published). The platform already ships the complement that this workload needs. |
+| 6 | **Rank fusion needs weighting, not just fusion:** equal-weight RRF scored slightly *below* iFind alone on all three encoders. Weighted or cascaded fusion recovers it. |
 
-A note on #1: that is a *good* result for IRIS, and it is what licenses every other
-number here. Because exact search is faithful, the losses measured elsewhere are
-attributable to the encoder or the index, not to the database's arithmetic.
+Result 1 is what licenses the rest. Because exact search is faithful, every number
+measured afterwards is attributable to the embedding model or to the approximation
+strategy, and can be reasoned about separately from the database.
+
+Result 2 is worth reading in context: trading recall for speed is what approximate
+nearest-neighbour indexing *is*. LIMIT is a deliberately adversarial corpus, so
+these figures are near the hard end of the range rather than typical. Published
+here because the paper's analysis stops at exact search, and this is a data point
+where there was none.
 
 ---
 
-## Why the experiment is built this way
+## How the experiment isolates each layer
 
-"How does IRIS behave under the paper's construction?" is two questions wearing
-one coat, and conflating them produces a meaningless answer:
+"How does IRIS behave under the paper's construction?" is two questions wearing one
+coat, and conflating them produces a meaningless answer:
 
 1. **Can a `d`-dimensional vector encode the answer at all?** Pure geometry. The
    paper proves it cannot, past a point that depends on the *relevance pattern*.
-   This has nothing to do with any database — IRIS, pgvector, FAISS and Pinecone
-   inherit it identically.
-2. **Given vectors that *do* encode the answer, does IRIS return it?** This is the
-   only part that is about IRIS.
+   Every single-vector store inherits this identically — IRIS, pgvector, FAISS,
+   Pinecone.
+2. **Given vectors that *do* encode the answer, does the database return it?** This
+   is the part that is about IRIS.
 
-Loading an off-the-shelf encoder into IRIS answers **neither**, because any failure
-could always be the model's fault.
+Loading an off-the-shelf encoder into any database answers **neither**, because a
+failure could always be the model's.
 
 **So the core arm uses no language model at all.** It optimises *free vectors* by
 gradient descent directly against the LIMIT relevance matrix until exact cosine
-top-k is 100% correct, verifies that in numpy, and only then hands them to IRIS.
-The vectors are *provably sufficient by construction*, so every point of recall
-IRIS subsequently loses is attributable to IRIS.
+top-k is 100% correct, verifies that in numpy, and only then loads them into IRIS.
+The vectors are then provably sufficient by construction, which makes the database's
+contribution measurable on its own.
 
-Three arms, measured side by side:
+Three arms, side by side:
 
-| arm | what it is | what it tests |
+| arm | what it is | what it isolates |
 |---|---|---|
 | **numpy exact** | brute force in Python | ground truth |
 | **IRIS exact** | `VECTOR_COSINE`, no index | IRIS arithmetic and fidelity |
-| **IRIS HNSW** | same query, `AS HNSW(Distance='Cosine')` | IRIS approximation |
+| **IRIS HNSW** | same query, `AS HNSW(Distance='Cosine')` | the approximation trade-off |
 
 ---
 
@@ -72,8 +81,8 @@ Three arms, measured side by side:
 docker compose up -d --build
 ```
 
-Ports are deliberately non-default — **1973** (superserver) and **52774**
-(web) — so this cannot collide with an existing IRIS instance.
+Ports are deliberately non-default — **1973** (superserver) and **52774** (web) —
+so this cannot collide with an existing IRIS instance.
 
 ### 2. Validate the fitter against the paper (do this first)
 
@@ -94,8 +103,9 @@ loss, temperature, optimiser and success criterion:
 | 10 | 36 | 46 |
 | 12 | 47 | ≥59 |
 
-Matching or exceeding validates the fitter. Falling short invalidates everything
-downstream, because the IRIS numbers would then be measuring the optimiser.
+Matching or exceeding validates the fitter. Falling short would invalidate
+everything downstream, because the IRIS numbers would then be measuring the
+optimiser instead.
 
 ### 3. Fit vectors and load them into IRIS
 
@@ -123,7 +133,7 @@ export OPENAI_API_KEY=sk-...
 python harness/09_openai_embed.py
 ```
 
-### 5. Sparse and hybrid arms
+### 5. Full-text and fusion arms
 
 ```bash
 python harness/08_bm25.py          # BM25 reference, pure Python
@@ -161,52 +171,64 @@ harness/
     run_ifind.py          iFind full-text arm
     run_hybrid.py         vector / iFind / RRF ablation
     run_hybrid_w.py       weighted RRF + cascade sweep
-    probe_recovery.py     how far must we over-fetch to rescue HNSW misses?
+    probe_recovery.py     how far must we over-fetch to recover HNSW misses?
     probe_rank.py         iFind rank-procedure syntax probe
     probe_ifind.py        iFind availability probe
     probe_tables.py       list LIMITX tables
 
 RESULTS.md                full write-up, all runs, caveats
 ARTICLE_DC.md             Developer Community article
+results/                  raw result files with an index
 ```
 
 ---
 
-## Notes, gotchas and honest limitations
+## Notes for anyone reproducing this
 
-**IRIS DDL.** A `VECTOR` column's dimension is fixed at DDL time, so there is one
-table per (arm, dimension). `Distance='Cosine'` is only expressible in DDL, not
-UDL, and the HNSW index does not survive a class recompile. `VECTOR_COSINE`
-returns *similarity*, so top-k is `ORDER BY ... DESC`.
+**IRIS vector DDL.** A `VECTOR` column's dimension is fixed at DDL time, so there is
+one table per (arm, dimension). `Distance='Cosine'` is expressible in DDL rather than
+UDL, and the HNSW index is rebuilt rather than carried through a class recompile.
+`VECTOR_COSINE` returns *similarity*, so top-k is `ORDER BY ... DESC`.
 
-**No `efSearch`.** IRIS documents only `Distance`, `M` (2–100, default 16) and
-`efConstruction` (> M, default 64) — all build-time. There is no documented
-query-time recall knob, so every HNSW number here is at defaults and is a
-*default-configuration* penalty, not a floor. The `M` × `efConstruction` sweep is
-the obvious unrun experiment.
+**HNSW tuning surface.** IRIS exposes `Distance`, `M` (2–100, default 16) and
+`efConstruction` (> M, default 64), all set at index-build time. Every HNSW figure
+here is at defaults, so they describe the default configuration rather than the best
+achievable; an `M` × `efConstruction` sweep is the natural next experiment and is
+not yet run. The documented default search algorithm is ACORN-1
+([arXiv 2403.04871](https://arxiv.org/abs/2403.04871)), which is designed for
+combined vector-and-predicate search — relevant if your queries filter before
+ranking, as patient-scoped or tenant-scoped retrieval does.
 
 **iFind ranking** uses an auto-generated procedure,
-`[package].[class]_[index]Rank`, which must be called with **`%ID`**, not the
-table's own id column — they differ by an offset, and using the wrong one
-silently mis-pairs scores.
+`[package].[class]_[index]Rank`, called with **`%ID`** rather than the table's own
+id column — they differ by an offset, so pairing scores with the wrong one gives
+silently wrong results. This cost some time and is worth knowing:
 
-**`03_load_iris.py` / `04_evaluate.py` are untested.** They are host-side
-DB-API equivalents of the in-container scripts. They compile, but the environment
-this was developed in could not install `intersystems-irispython` (TLS
-interception), so everything was run through the container's embedded Python
-instead. Use the `in_container/` scripts; these two are provided for completeness.
+```sql
+SELECT TOP 2 DocId, LIMITX.DocText_bodyftRank(%ID, 'Joshua Trees') AS r
+FROM LIMITX.DocText
+WHERE %ID %FIND search_index(bodyft, 'Joshua Trees')
+ORDER BY r DESC
+```
 
-**LIMIT is adversarial.** It is constructed to be hard for dense retrieval and is
-trivially easy for lexical matching — entity names appear verbatim in the
-documents. Do not read finding #6 as "vectors are useless." On queries with
-paraphrase, synonymy or clinical abbreviation the dense arm carries far more
-weight and the ratios move. What this establishes is narrower: on
-*recall-of-specific-facts* workloads, vector search alone is insufficient, iFind
-solves it, and naive fusion of the two is worse than iFind alone.
+**`03_load_iris.py` / `04_evaluate.py` are untested.** They are host-side DB-API
+equivalents of the in-container scripts. They compile, but the environment this was
+developed in could not install `intersystems-irispython` (TLS interception), so
+everything was run through the container's embedded Python instead. Use the
+`in_container/` scripts; these two are included for completeness.
 
-**Run C vs Run D is not perfectly controlled.** The two padded corpora differ in
-distractor *population*, not only count, since the padding is regenerated. The
-direction of the scaling effect is clear; the magnitude is not tightly bounded.
+**LIMIT is deliberately adversarial.** It is constructed to be maximally hard for
+dense retrieval and is close to trivial for lexical matching — entity names appear
+verbatim in the documents. So result 6 should not be read as a general statement
+about fusion. On queries involving paraphrase, synonymy or clinical abbreviation,
+the dense arm carries much more weight and these ratios move substantially. What
+this establishes is narrower: on *recall-of-specific-facts* workloads, a full-text
+index contributes most of the accuracy, and fusion weights should reflect that.
+
+**The 20k vs 50k comparison is not perfectly controlled.** The two padded corpora
+differ in distractor *population*, not only count, because the padding is
+regenerated. The direction of the scaling effect is clear; the magnitude is not
+tightly bounded.
 
 **Not committed:** `data/` and `models/` are excluded — several hundred MB of
 regenerable vectors plus encoder weights. Every artifact is reproducible from the
@@ -223,7 +245,19 @@ done
 
 ---
 
-## Environment this was measured on
+## Related community work
+
+[`intersystems-community/iris-vector-rag`](https://github.com/intersystems-community/iris-vector-rag)
+already implements the mitigations this paper points to — BM25, cross-encoder
+reranking, ColBERT with in-database MaxSim and PLAID, multi-query RRF, and iFind
+integration. It predates the paper (created June 2025) and is a good starting point
+for anyone building retrieval on IRIS rather than measuring it. Its fusion accepts
+explicit `fusion_weights`, which is the knob result 6 suggests reaching for when one
+arm is much stronger than the other on a given workload.
+
+---
+
+## Environment
 
 InterSystems IRIS Community **2026.1 (Build 234U)** in Docker. Encoders:
 `all-MiniLM-L6-v2` and `BAAI/bge-base-en-v1.5` locally on CPU,
